@@ -1,0 +1,262 @@
+# English
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>極簡網址聯網瀏覽器</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap');
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 h-screen flex flex-col overflow-hidden">
+
+    <!-- 頂部控制列（像瀏覽器的工具列） -->
+    <header class="bg-white border-b border-slate-200 px-4 py-3 flex flex-col sm:flex-row gap-3 items-center shrink-0 shadow-sm">
+        
+        <!-- 左側：標題與 Logo -->
+        <div class="flex items-center gap-2 shrink-0">
+            <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white">
+                <i data-lucide="chrome" class="w-5 h-5"></i>
+            </div>
+            <span class="font-black text-lg tracking-tight text-slate-900">Web Connector</span>
+        </div>
+
+        <!-- 中間：瀏覽器控制導覽按鈕 (上一頁、下一頁、重新整理、首頁) -->
+        <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="goBack()" title="回到上一步 (上一頁)" class="p-2 rounded-lg hover:bg-slate-100 text-slate-600 active:bg-slate-200 transition-all">
+                <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </button>
+            <button onclick="goForward()" title="下一步 (下一頁)" class="p-2 rounded-lg hover:bg-slate-100 text-slate-600 active:bg-slate-200 transition-all">
+                <i data-lucide="arrow-right" class="w-5 h-5"></i>
+            </button>
+            <button onclick="refreshPage()" title="重新整理" class="p-2 rounded-lg hover:bg-slate-100 text-slate-600 active:bg-slate-200 transition-all">
+                <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+            </button>
+            <button onclick="goHome()" title="回首頁" class="p-2 rounded-lg hover:bg-slate-100 text-slate-600 active:bg-slate-200 transition-all">
+                <i data-lucide="home" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <!-- 右側：網址輸入與連線按鈕 -->
+        <div class="flex-1 w-full flex gap-2">
+            <div class="relative flex-1">
+                <div class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-bold select-none">
+                    URL:
+                </div>
+                <input id="url-input" type="text" placeholder="請貼上或輸入網址 (例如: example.com)" 
+                       class="w-full pl-12 pr-4 py-2 text-sm rounded-lg border border-slate-300 bg-slate-50 focus:border-blue-500 focus:bg-white focus:outline-none font-medium transition-all"
+                       onkeydown="if(event.key === 'Enter') connectToURL()">
+            </div>
+            <button onclick="connectToURL()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-lg transition-all flex items-center gap-1 shrink-0 shadow-sm">
+                <i data-lucide="link-2" class="w-4 h-4"></i>
+                連線
+            </button>
+        </div>
+    </header>
+
+    <!-- 網頁呈現主體區域 (Iframe) -->
+    <main class="flex-1 w-full bg-slate-200 relative">
+        
+        <!-- 預設提示畫面：尚未載入網頁時顯示 -->
+        <div id="welcome-screen" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center z-10 bg-slate-50">
+            <div class="max-w-md space-y-6">
+                <div class="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto shadow-md">
+                    <i data-lucide="globe" class="w-10 h-10 animate-pulse"></i>
+                </div>
+                <div class="space-y-2">
+                    <h2 class="text-2xl font-bold text-slate-900">歡迎使用極簡聯網器</h2>
+                    <p class="text-sm text-slate-500">
+                        在上方貼上您想瀏覽的任何網站網址（例如部落格、論壇或搜尋引擎），點擊「連線」即可開始在內部自由點擊與瀏覽！
+                    </p>
+                </div>
+                
+                <!-- 快捷入口 -->
+                <div class="pt-4 border-t border-slate-200">
+                    <p class="text-xs font-bold text-slate-400 mb-3 uppercase tracking-wider">熱門推薦快速體驗</p>
+                    <div class="flex flex-wrap justify-center gap-2">
+                        <button onclick="quickLoad('https://www.wikipedia.org')" class="px-3 py-1.5 bg-white border border-slate-200 hover:border-blue-500 rounded-lg text-xs font-semibold text-slate-600 hover:text-blue-600 shadow-sm transition-all">
+                            維基百科
+                        </button>
+                        <button onclick="quickLoad('https://archive.org')" class="px-3 py-1.5 bg-white border border-slate-200 hover:border-blue-500 rounded-lg text-xs font-semibold text-slate-600 hover:text-blue-600 shadow-sm transition-all">
+                            網路檔案館
+                        </button>
+                        <button onclick="quickLoad('https://news.google.com')" class="px-3 py-1.5 bg-white border border-slate-200 hover:border-blue-500 rounded-lg text-xs font-semibold text-slate-600 hover:text-blue-600 shadow-sm transition-all">
+                            Google 新聞
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 網頁加載指示器 -->
+        <div id="loading-spinner" class="hidden absolute top-4 right-4 z-20 bg-white/90 backdrop-blur-sm border border-slate-200 px-3 py-1.5 rounded-full shadow-md items-center gap-2 text-xs font-bold text-slate-600">
+            <i data-lucide="loader" class="w-3.5 h-3.5 animate-spin text-blue-600"></i>
+            <span>頁面載入中...</span>
+        </div>
+
+        <!-- 載入失敗/跨網域安全限制 (CORS/X-Frame) 的提示泡泡 -->
+        <div id="error-banner" class="hidden absolute top-4 left-4 right-4 z-20 bg-amber-50 border-l-4 border-amber-500 p-4 rounded-xl shadow-lg flex items-start gap-3">
+            <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-500 shrink-0 mt-0.5"></i>
+            <div class="flex-1">
+                <h4 class="font-bold text-xs text-amber-850">部分網站限制說明</h4>
+                <p class="text-[11px] text-amber-700 mt-1">
+                    若網頁呈現空白或顯示拒絕連線，代表該網站（例如 Facebook、Google 首頁）設定了安全保護（X-Frame-Options），禁止被嵌入在其他軟體中瀏覽。
+                </p>
+            </div>
+            <button onclick="hideError()" class="text-amber-500 hover:text-amber-700">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <!-- 嵌入的瀏覽網頁 -->
+        <iframe id="web-frame" class="w-full h-full border-none hidden" sandbox="allow-same-origin allow-scripts allow-popups allow-forms"></iframe>
+    </main>
+
+    <script>
+        // 初始化圖標
+        window.onload = function() {
+            lucide.createIcons();
+        };
+
+        const iframe = document.getElementById('web-frame');
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const urlInput = document.getElementById('url-input');
+        const spinner = document.getElementById('loading-spinner');
+        const errorBanner = document.getElementById('error-banner');
+
+        // 歷史紀錄陣列 (用來在 iframe 同源時提供更穩定的手動上一頁備份)
+        let historyStack = [];
+        let currentHistoryIndex = -1;
+
+        // 連線到輸入的網址
+        function connectToURL() {
+            let targetUrl = urlInput.value.trim();
+            if (!targetUrl) return;
+
+            // 自動修正網址格式
+            if (!/^https?:\/\//i.test(targetUrl)) {
+                targetUrl = 'https://' + targetUrl;
+            }
+
+            urlInput.value = targetUrl;
+            
+            // 顯示載入狀態
+            spinner.classList.remove('hidden');
+            spinner.classList.add('flex');
+            errorBanner.classList.add('hidden'); // 先隱藏舊的警告
+
+            // 顯示 Iframe 隱藏歡迎畫面
+            welcomeScreen.classList.add('hidden');
+            iframe.classList.remove('hidden');
+
+            // 載入網頁
+            iframe.src = targetUrl;
+
+            // 紀錄歷史
+            if (historyStack[currentHistoryIndex] !== targetUrl) {
+                historyStack = historyStack.slice(0, currentHistoryIndex + 1);
+                historyStack.push(targetUrl);
+                currentHistoryIndex = historyStack.length - 1;
+            }
+
+            // 模擬偵測載入完畢
+            iframe.onload = function() {
+                spinner.classList.add('hidden');
+                spinner.classList.remove('flex');
+                
+                // 嘗試動態偵測是否有因安全限制造成的空白網頁
+                try {
+                    // 如果能讀取到內頁網址，說明沒有跨網域安全限制
+                    const currentIframeUrl = iframe.contentWindow.location.href;
+                    if (currentIframeUrl && currentIframeUrl !== 'about:blank') {
+                        urlInput.value = currentIframeUrl;
+                    }
+                } catch (e) {
+                    // 跨網域存取被瀏覽器拒絕時會報錯，這在嵌入式瀏覽是正常現象
+                    // 提示使用者部分網站可能有嵌入限制
+                    showXFrameWarning();
+                }
+            };
+        }
+
+        // 快速載入體驗網址
+        function quickLoad(url) {
+            urlInput.value = url;
+            connectToURL();
+        }
+
+        // 回到上一步 (上一頁)
+        function goBack() {
+            try {
+                // 優先使用原生的瀏覽器歷史紀錄
+                iframe.contentWindow.history.back();
+            } catch (e) {
+                // 如果因為跨網域安全限制（CORS）無法直接控制，則使用我們自建的歷史堆疊
+                if (currentHistoryIndex > 0) {
+                    currentHistoryIndex--;
+                    const prevUrl = historyStack[currentHistoryIndex];
+                    urlInput.value = prevUrl;
+                    iframe.src = prevUrl;
+                }
+            }
+        }
+
+        // 下一步 (下一頁)
+        function goForward() {
+            try {
+                // 優先使用原生的瀏覽器歷史紀錄
+                iframe.contentWindow.history.forward();
+            } catch (e) {
+                // 自建歷史堆疊備用方案
+                if (currentHistoryIndex < historyStack.length - 1) {
+                    currentHistoryIndex++;
+                    const nextUrl = historyStack[currentHistoryIndex];
+                    urlInput.value = nextUrl;
+                    iframe.src = nextUrl;
+                }
+            }
+        }
+
+        // 重新整理頁面
+        function refreshPage() {
+            try {
+                iframe.contentWindow.location.reload();
+            } catch (e) {
+                // 如果無法直接 reload，則重新為 src 賦值達到重新整理效果
+                const currentSrc = iframe.src;
+                iframe.src = '';
+                iframe.src = currentSrc;
+            }
+        }
+
+        // 回到初始歡迎畫面
+        function goHome() {
+            iframe.classList.add('hidden');
+            welcomeScreen.classList.remove('hidden');
+            errorBanner.classList.add('hidden');
+            urlInput.value = '';
+        }
+
+        // 顯示安全限制提示
+        function showXFrameWarning() {
+            errorBanner.classList.remove('hidden');
+            // 3秒後自動淡出警告，避免阻擋畫面
+            setTimeout(() => {
+                hideError();
+            }, 8000);
+        }
+
+        function hideError() {
+            errorBanner.classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
